@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { BrowserMultiFormatReader } from '@zxing/browser';
+import { BarcodeFormat, DecodeHintType } from '@zxing/library';
 
 export default function Scanner({ onScan, onClose }) {
   const videoRef = useRef(null);
@@ -11,7 +12,12 @@ export default function Scanner({ onScan, onClose }) {
 
   useEffect(() => {
     let stream;
-    const reader = new BrowserMultiFormatReader();
+    const reader = new BrowserMultiFormatReader(
+      new Map([
+        [DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.PDF_417]],
+        [DecodeHintType.TRY_HARDER, true]
+      ])
+    );
     readerRef.current = reader;
 
     async function start() {
@@ -24,7 +30,11 @@ export default function Scanner({ onScan, onClose }) {
         }
 
         stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment' }
+          video: {
+            facingMode: 'environment',
+            width: { ideal: 1920 },
+            height: { ideal: 1080 }
+          }
         });
         video.srcObject = stream;
 
