@@ -9,7 +9,8 @@ prepareZXingModule({
 });
 
 const SCAN_INTERVAL_MS = 250;
-const MAX_WIDTH = 1280;
+// Resolución nativa (sin reducir): el PDF417 de la cédula necesita sus píxeles.
+const MAX_WIDTH = 1920;
 
 export default function Scanner({ onScan, onClose }) {
   const videoRef = useRef(null);
@@ -17,6 +18,9 @@ export default function Scanner({ onScan, onClose }) {
   const scannedRef = useRef(false);
   const [error, setError] = useState('');
   const [ready, setReady] = useState(false);
+  const [info, setInfo] = useState('');
+  const [torchOn, setTorchOn] = useState(false);
+  const [canTorch, setCanTorch] = useState(false);
   const onScanRef = useRef(onScan);
   const onCloseRef = useRef(onClose);
 
@@ -48,6 +52,16 @@ export default function Scanner({ onScan, onClose }) {
         streamRef.current = stream;
         video.srcObject = stream;
 
+        const track = stream.getVideoTracks()[0];
+        const caps = track.getCapabilities?.() || {};
+        if (Array.isArray(caps.torch) || typeof caps.torch === 'boolean') setCanTorch(true);
+        // Algunos equipos entregan 640x480 aunque se pida 1920: subir al máximo si se puede.
+        if ((track.getSettings?.().width || 0) < 1280 && caps.width?.max) {
+          try {
+            await track.applyConstraints({ width: { ideal: Math.min(caps.width.max, MAX_WIDTH) } });
+          } catch { /* el equipo no permite cambiarla */ }
+        }
+
         await new Promise((resolve) => {
           video.onloadedmetadata = () => resolve();
         });
@@ -56,6 +70,7 @@ export default function Scanner({ onScan, onClose }) {
 
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        console.log('[scanner] cámara lista', video.videoWidth + 'x' + video.videoHeight);
 
         async function scan() {
           if (stopped || scannedRef.current) return;
@@ -73,6 +88,8 @@ export default function Scanner({ onScan, onClose }) {
               );
               if (results.length > 0 && !stopped && !scannedRef.current) {
                 scannedRef.current = true;
+                console.log('[scanner] código detectado', results[0].format, canvas.width + 'x' + canvas.height);
+                console.log('[scanner] texto', results[0].text.slice(0, 200));
                 onScanRef.current(results[0].text);
                 onCloseRef.current();
                 return;
@@ -80,7 +97,7 @@ export default function Scanner({ onScan, onClose }) {
             } catch (e) {
               stopped = true;
               setError('Error al decodificar: ' + e.message);
-              console.error(e);
+              console.error('[scanner]', e);
               return;
             }
           }
@@ -90,7 +107,7 @@ export default function Scanner({ onScan, onClose }) {
         scan();
       } catch (e) {
         setError('Error: ' + e.message);
-        console.error(e);
+        console.error('[scanner]', e);
       }
     }
 
@@ -103,6 +120,24 @@ export default function Scanner({ onScan, onClose }) {
       streamRef.current = null;
     };
   }, []);
+
+  // Resolución real del video, para saber qué está recibiendo la cámara.
+  useEffect(() => {
+    if (!ready) return;
+    const v = videoRef.current;
+    if (v) setInfo(v.videoWidth + 'x' + v.videoHeight);
+  }, [ready]);
+
+  async function toggleTorch() {
+    const track = streamRef.current?.getVideoTracks?.()[0];
+    if (!track) return;
+    try {
+      await track.applyConstraints({ advanced: [{ torch: !torchOn }] });
+      setTorchOn(!torchOn);
+    } catch {
+      setCanTorch(false);
+    }
+  }
 
   async function focusAt(e) {
     const track = streamRef.current?.getVideoTracks?.()[0];
@@ -140,7 +175,13 @@ export default function Scanner({ onScan, onClose }) {
       {!ready && !error && <p style={{ color: 'white' }}>Iniciando cámara...</p>}
       {error && <p style={{ color: 'red' }}>{error}</p>}
       <p style={{ color: 'white', fontSize: 12, marginTop: 8 }}>Toca la imagen para enfocar. Encuadra el código de barras (reverso) o el QR de la cédula</p>
-      <button onClick={onClose} style={{ marginTop: 10 }}>Cerrar</button>
+      {info && <p style={{ color: '#888', fontSize: 11, margin: '4px 0 0' }}>Cámara {info}</p>}
+      <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
+        {canTorch && (
+          <button type="button" onClick={toggleTorch}>{torchOn ? 'Apagar linterna' : 'Encender linterna'}</button>
+        )}
+        <button onClick={onClose}>Cerrar</button>
+      </div>
     </div>
   );
 }

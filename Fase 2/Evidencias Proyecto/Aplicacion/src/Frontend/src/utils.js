@@ -12,7 +12,7 @@ export function parseCedula(text) {
 
   // PDF417 de la cédula antigua: campos de ancho fijo, sin "clave=valor".
   // RUN [0,9), nº de trámite [9,19), apellidos [19,49) rellenados con puntos.
-  if (!run && text.length >= 419) {
+  if (!run && (text.length >= 419 || text.includes('EABCDEFGHIJKLMNOPQRSTUVWXYZ'))) {
     run = text.slice(0, 9).replace(/^0+/, '').replace(/\s+/g, '');
     apellido = text.slice(19, 49).replace(/[.\uFFFD]/g, '').replace(/\s+/g, ' ').trim();
     mrz = '';
