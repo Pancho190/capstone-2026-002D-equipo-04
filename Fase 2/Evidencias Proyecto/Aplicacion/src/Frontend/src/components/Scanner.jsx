@@ -1,29 +1,37 @@
 import { useEffect, useRef, useState } from 'react';
-import { BrowserMultiFormatReader } from '@zxing/browser';
-import { BarcodeFormat, DecodeHintType } from '@zxing/library';
+import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader';
+import wasmUrl from 'zxing-wasm/reader/zxing_reader.wasm?url';
+
+prepareZXingModule({
+  overrides: {
+    locateFile: (path, prefix) => (path.endsWith('.wasm') ? wasmUrl : prefix + path)
+  }
+});
+
+const SCAN_INTERVAL_MS = 250;
+const MAX_WIDTH = 1280;
 
 export default function Scanner({ onScan, onClose }) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
-  const readerRef = useRef(null);
   const scannedRef = useRef(false);
-  const controlsRef = useRef(null);
   const [error, setError] = useState('');
   const [ready, setReady] = useState(false);
+  const onScanRef = useRef(onScan);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onScanRef.current = onScan;
+    onCloseRef.current = onClose;
+  });
 
   useEffect(() => {
     let stream;
-    const reader = new BrowserMultiFormatReader(
-      new Map([
-        [DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.PDF_417]],
-        [DecodeHintType.TRY_HARDER, true]
-      ])
-    );
-    readerRef.current = reader;
+    let stopped = false;
+    let timer;
 
     async function start() {
       try {
-        await new Promise((resolve) => setTimeout(resolve, 200));
         const video = videoRef.current;
         if (!video) {
           setError('El elemento video no está disponible');
@@ -46,20 +54,40 @@ export default function Scanner({ onScan, onClose }) {
         await video.play();
         setReady(true);
 
-        const controlsPromise = reader.decodeFromStream(stream, video, (result) => {
-          if (scannedRef.current) return;
-          if (result) {
-            scannedRef.current = true;
-            stream.getTracks().forEach((t) => t.stop());
-            if (videoRef.current) videoRef.current.srcObject = null;
-            controlsPromise.then((controls) => {
-              if (controls && typeof controls.stop === 'function') controls.stop();
-            }).catch(() => {});
-            onScan(result.getText());
-            onClose();
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+        async function scan() {
+          if (stopped || scannedRef.current) return;
+          const v = videoRef.current;
+          if (v && v.readyState >= 2 && v.videoWidth) {
+            const scale = Math.min(1, MAX_WIDTH / v.videoWidth);
+            canvas.width = Math.round(v.videoWidth * scale);
+            canvas.height = Math.round(v.videoHeight * scale);
+            ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+
+            try {
+              const results = await readBarcodes(
+                ctx.getImageData(0, 0, canvas.width, canvas.height),
+                { formats: ['PDF417'], tryHarder: true, tryRotate: true, maxNumberOfSymbols: 1 }
+              );
+              if (results.length > 0 && !stopped && !scannedRef.current) {
+                scannedRef.current = true;
+                onScanRef.current(results[0].text);
+                onCloseRef.current();
+                return;
+              }
+            } catch (e) {
+              stopped = true;
+              setError('Error al decodificar: ' + e.message);
+              console.error(e);
+              return;
+            }
           }
-        });
-        controlsRef.current = controlsPromise;
+          if (!stopped) timer = setTimeout(scan, SCAN_INTERVAL_MS);
+        }
+
+        scan();
       } catch (e) {
         setError('Error: ' + e.message);
         console.error(e);
@@ -69,15 +97,12 @@ export default function Scanner({ onScan, onClose }) {
     start();
 
     return () => {
-      if (controlsRef.current) {
-        controlsRef.current.then((controls) => {
-          if (controls && typeof controls.stop === 'function') controls.stop();
-        }).catch(() => {});
-      }
+      stopped = true;
+      clearTimeout(timer);
       if (stream) stream.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     };
-  }, [onScan, onClose]);
+  }, []);
 
   async function focusAt(e) {
     const track = streamRef.current?.getVideoTracks?.()[0];

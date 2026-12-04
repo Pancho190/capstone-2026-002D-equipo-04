@@ -9,6 +9,9 @@ export default defineConfig({
     basicSsl(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,wasm}']
+      },
       manifest: {
       name: 'Captura Digital Admisión',
       short_name: 'Captura',
