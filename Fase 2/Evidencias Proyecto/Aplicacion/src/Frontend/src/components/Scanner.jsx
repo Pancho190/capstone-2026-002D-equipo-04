@@ -69,7 +69,7 @@ export default function Scanner({ onScan, onClose }) {
             try {
               const results = await readBarcodes(
                 ctx.getImageData(0, 0, canvas.width, canvas.height),
-                { formats: ['PDF417'], tryHarder: true, tryRotate: true, maxNumberOfSymbols: 1 }
+                { formats: ['PDF417', 'QRCode'], tryHarder: true, tryRotate: true, maxNumberOfSymbols: 1 }
               );
               if (results.length > 0 && !stopped && !scannedRef.current) {
                 scannedRef.current = true;
@@ -139,7 +139,7 @@ export default function Scanner({ onScan, onClose }) {
       />
       {!ready && !error && <p style={{ color: 'white' }}>Iniciando cámara...</p>}
       {error && <p style={{ color: 'red' }}>{error}</p>}
-      <p style={{ color: 'white', fontSize: 12, marginTop: 8 }}>Toca la imagen para enfocar. Encuadra el código PDF417 (reverso de la cédula)</p>
+      <p style={{ color: 'white', fontSize: 12, marginTop: 8 }}>Toca la imagen para enfocar. Encuadra el código de barras (reverso) o el QR de la cédula</p>
       <button onClick={onClose} style={{ marginTop: 10 }}>Cerrar</button>
     </div>
   );

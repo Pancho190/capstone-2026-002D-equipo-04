@@ -66,8 +66,18 @@ export default function ProspectoForm() {
         setFecha(formatFecha(parsed.fecha));
       }
     }
-    setLocked(true);
-    setMsg('Datos escaneados. Revisa y guarda.');
+    if (!parsed.rut) {
+      setMsg('No se reconocieron datos de la cédula. Completa el formulario manualmente.');
+      setMsgType('error');
+      return;
+    }
+    // La cédula antigua (PDF417) no trae nombres y el QR no trae apellidos:
+    // solo se bloquean los campos si el escaneo los completó todos.
+    const completo = Boolean(parsed.nombres && parsed.apellido);
+    setLocked(completo);
+    setMsg(completo
+      ? 'Datos escaneados. Revisa y guarda.'
+      : 'Datos escaneados. Completa los campos que falten.');
     setMsgType('info');
   };
 

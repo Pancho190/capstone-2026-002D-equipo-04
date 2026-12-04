@@ -1,13 +1,22 @@
 export function parseCedula(text) {
   // Extraer parámetros del texto crudo (sin decodificación UTF-8 de URLSearchParams)
   const getParam = (key) => {
-    const m = text.match(new RegExp(key + '=([^&]+)'));
+    const m = text.match(new RegExp(key + '=([^&\\s]+)'));
     return m ? m[1] : '';
   };
 
-  const run = getParam('RUN');
+  let run = getParam('RUN');
   const rawName = getParam('name');
-  const mrz = getParam('mrz');
+  let mrz = getParam('mrz');
+  let apellido = '';
+
+  // PDF417 de la cédula antigua: campos de ancho fijo, sin "clave=valor".
+  // RUN [0,9), nº de trámite [9,19), apellidos [19,49) rellenados con puntos.
+  if (!run && text.length >= 419) {
+    run = text.slice(0, 9).replace(/^0+/, '').replace(/\s+/g, '');
+    apellido = text.slice(19, 49).replace(/[.\uFFFD]/g, '').replace(/\s+/g, ' ').trim();
+    mrz = '';
+  }
 
   // Decodificar Latin-1 (el PDF417 de la cédula chilena usa ISO-8859-1)
   const name = rawName
@@ -16,15 +25,19 @@ export function parseCedula(text) {
     .trim();
 
   const parts = name.split(' ');
-  const nombres = parts.slice(0, 2).join(' ');
-  const apellido = parts.slice(2).join(' ');
+  const nombres = parts.slice(0, 2).join(' ').trim();
+  if (!apellido) apellido = parts.slice(2).join(' ').trim();
 
   let fecha = '';
   if (mrz.length >= 16) {
-    const yy = mrz.slice(10, 12);
+    // mrz = serial(9) + dígito + YYMMDD nacimiento + ...
+    const yy = Number(mrz.slice(10, 12));
     const mm = mrz.slice(12, 14);
     const dd = mrz.slice(14, 16);
-    fecha = `20${yy}-${mm}-${dd}`;
+    if (yy >= 0 && Number(mm) >= 1 && Number(mm) <= 12 && Number(dd) >= 1 && Number(dd) <= 31) {
+      const century = yy > (new Date().getFullYear() % 100) ? 1900 : 2000;
+      fecha = `${century + yy}-${mm}-${dd}`;
+    }
   }
 
   return { rut: run, nombres, apellido, fecha };
