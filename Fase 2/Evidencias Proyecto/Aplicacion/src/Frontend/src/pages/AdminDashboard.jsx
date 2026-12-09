@@ -3,7 +3,6 @@ import api from '../api';
 import { useNavigate } from 'react-router-dom';
 import EventForm from '../components/EventForm';
 import QRModal from '../components/QRModal';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 const ChartsSection = lazy(() => import('../components/ChartsSection'));
 const DetailCharts = lazy(() => import('../components/DetailCharts'));
 import ProspectDetailModal from '../components/ProspectDetailModal';
@@ -152,50 +151,79 @@ export default function AdminDashboard() {
   const totalExperiencias = filteredEventos.length;
 
   return (
-    <div style={{ minHeight: '100vh', background: '#EEEEEE', fontFamily: "'Lato', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" }}>
-      <header className="admin-header" style={{ background: '#ffffff', borderBottom: '1px solid #CCCCCC', boxShadow: '0 1px 3px rgba(10,36,69,0.04)' }}>
-        <div>
-          <h1 style={{ fontSize: '1.5rem', margin: 0, fontWeight: 700, color: '#1A1A1A' }}>Resultados de actividades</h1>
-          <span style={{ fontSize: '0.8rem', color: '#666666' }}>Consulta las actividades y accede a sus prospectos.</span>
+    <div className="admin-page">
+      {/* Header superior */}
+      <header className="admin-header">
+        <div className="admin-header-title">
+          <h1>Resultados de actividades</h1>
+          <p>Consulta las actividades y accede a sus prospectos.</p>
         </div>
         <div className="admin-header-actions">
-          <button onClick={() => { sessionStorage.removeItem('token'); navigate('/admin/login'); }} className="ghost" style={{ color: '#1A1A1A', border: '1px solid #CCCCCC', background: '#ffffff', height: '36px', fontSize: '0.85rem', padding: '0 1rem' }}>
+          <button type="button" className="btn-outline" onClick={exportarCSV}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            Exportar CSV
+          </button>
+          <button
+            type="button"
+            className="btn-outline"
+            onClick={() => { sessionStorage.removeItem('token'); navigate('/admin/login'); }}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
             Cerrar sesión
           </button>
         </div>
       </header>
 
       <div className="admin-layout">
+        {/* Sidebar de Filtros */}
         <aside className="admin-sidebar">
-          <div style={{ margin: 0, padding: '1.25rem', background: '#ffffff', border: '1px solid #CCCCCC', borderRadius: '12px', boxShadow: '0 3px 6px rgba(10,36,69,0.04)' }}>
-            <h3 style={{ fontSize: '1rem', marginBottom: '1rem', color: '#1A1A1A', fontWeight: 600 }}>Filtros</h3>
+          <div className="admin-filter-card">
+            <div className="admin-filter-header">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+              </svg>
+              <h3>Filtros</h3>
+            </div>
+
             <div className="form-group">
-              <label>Periodo de captacion</label>
-              <select value={filtros.periodo} onChange={(e) => setFiltros({ ...filtros, periodo: e.target.value })}>
+              <label>Periodo de captación</label>
+              <select className="form-control" value={filtros.periodo} onChange={(e) => setFiltros({ ...filtros, periodo: e.target.value })}>
                 <option value="">Todos</option>
                 {[2026, 2027, 2028, 2029, 2030].map((p) => (
                   <option key={p} value={p}>{p}</option>
                 ))}
               </select>
             </div>
+
             <div className="form-group">
               <label>Desde</label>
-              <input type="date" value={filtros.desde} onChange={(e) => setFiltros({ ...filtros, desde: e.target.value })} />
+              <input className="form-control" type="date" value={filtros.desde} onChange={(e) => setFiltros({ ...filtros, desde: e.target.value })} />
             </div>
+
             <div className="form-group">
               <label>Hasta</label>
-              <input type="date" value={filtros.hasta} onChange={(e) => setFiltros({ ...filtros, hasta: e.target.value })} />
+              <input className="form-control" type="date" value={filtros.hasta} onChange={(e) => setFiltros({ ...filtros, hasta: e.target.value })} />
             </div>
+
             <div className="form-group">
               <label>Actividad</label>
-              <select value={filtros.evento_id} onChange={(e) => setFiltros({ ...filtros, evento_id: e.target.value })}>
+              <select className="form-control" value={filtros.evento_id} onChange={(e) => setFiltros({ ...filtros, evento_id: e.target.value })}>
                 <option value="">Todas</option>
                 {eventos.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
               </select>
             </div>
+
             <div className="form-group">
               <label>Tipo</label>
-              <select value={filtros.tipo} onChange={(e) => setFiltros({ ...filtros, tipo: e.target.value })}>
+              <select className="form-control" value={filtros.tipo} onChange={(e) => setFiltros({ ...filtros, tipo: e.target.value })}>
                 <option value="">Todos</option>
                 <option value="Japan">Japan</option>
                 <option value="Cafeína">Cafeína</option>
@@ -204,39 +232,52 @@ export default function AdminDashboard() {
                 <option value="Ventana vocacional">Ventana vocacional</option>
               </select>
             </div>
-            <div className="form-group">
-              <label>Mes</label>
-              <select value={filtros.mes} onChange={(e) => setFiltros({ ...filtros, mes: e.target.value })}>
-                <option value="">Todos</option>
-                {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-                  <option key={m} value={m}>{m}</option>
-                ))}
-              </select>
+
+            <div className="form-row-compact">
+              <div className="form-group">
+                <label>Mes</label>
+                <select className="form-control" value={filtros.mes} onChange={(e) => setFiltros({ ...filtros, mes: e.target.value })}>
+                  <option value="">Todos</option>
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Día</label>
+                <input className="form-control" type="number" min="1" max="31" placeholder="1-31" value={filtros.dia} onChange={(e) => setFiltros({ ...filtros, dia: e.target.value })} />
+              </div>
             </div>
-            <div className="form-group">
-              <label>Día</label>
-              <input type="number" min="1" max="31" value={filtros.dia} onChange={(e) => setFiltros({ ...filtros, dia: e.target.value })} />
+
+            <div className="admin-filter-actions">
+              <button type="button" className="primary" onClick={() => cargarDatos(filtros)} style={{ width: '100%' }}>
+                Aplicar filtros
+              </button>
+              <button
+                type="button"
+                className="btn-outline"
+                onClick={() => {
+                  const empty = { periodo: '', desde: '', hasta: '', evento_id: '', tipo: '', mes: '', dia: '' };
+                  setFiltros(empty);
+                  cargarDatos(empty);
+                }}
+                style={{ width: '100%' }}
+              >
+                Limpiar filtros
+              </button>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.5rem' }}>
-              <button type="button" className="primary" onClick={() => cargarDatos(filtros)} style={{ width: '100%' }}>Filtrar</button>
-              <button type="button" className="ghost" onClick={exportarCSV} style={{ width: '100%' }}>Exportar CSV</button>
-              <button type="button" className="ghost" onClick={() => { setFiltros({ periodo: '', desde: '', hasta: '', evento_id: '', tipo: '', mes: '', dia: '' }); cargarDatos({ periodo: '', desde: '', hasta: '', evento_id: '', tipo: '', mes: '', dia: '' }); }} style={{ width: '100%', fontSize: '13px', padding: '4px 12px', height: '32px' }}>Limpiar filtros</button>
-            </div>
-            <div style={{ marginTop: '2rem', textAlign: 'center' }}>
-              <DuocMascot size={80} floating={false} />
+
+            <div style={{ marginTop: '1.5rem', textAlign: 'center' }}>
+              <DuocMascot size={75} floating={false} />
             </div>
           </div>
         </aside>
 
+        {/* Contenido Principal */}
         <main className="admin-main">
-          <div style={{ marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <button className="primary" onClick={() => { setEditingEvent(null); setShowEventForm(true); }}>
-              + Nueva actividad
-            </button>
-          </div>
-
+          {/* Modales */}
           {showEventForm && (
-            <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }} onClick={() => { setShowEventForm(false); setEditingEvent(null); }}>
+            <div className="admin-modal-overlay" onClick={() => { setShowEventForm(false); setEditingEvent(null); }}>
               <div onClick={(e) => e.stopPropagation()}>
                 <EventForm
                   evento={editingEvent}
@@ -250,31 +291,29 @@ export default function AdminDashboard() {
           {showQR && <QRModal evento={qrEvento} onClose={() => { setShowQR(false); setQrEvento(null); }} />}
 
           {showAssignModal && assignEvento && (
-            <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }} onClick={() => { setShowAssignModal(false); setAssignEvento(null); }}>
-              <div onClick={(e) => e.stopPropagation()} style={{ background: '#FFFFFF', borderRadius: '4px', padding: '1.5rem', maxWidth: 480, width: '100%', boxShadow: '0 4px 24px rgba(26,26,26,0.12)' }}>
-                <h3 style={{ color: '#1A1A1A', marginBottom: '1rem', fontSize: '1.1rem', fontWeight: 700 }}>Asignar captador a: {assignEvento.nombre}</h3>
+            <div className="admin-modal-overlay" onClick={() => { setShowAssignModal(false); setAssignEvento(null); }}>
+              <div className="admin-modal-card" onClick={(e) => e.stopPropagation()}>
+                <h3>Asignar captador a: {assignEvento.nombre}</h3>
 
-                {/* Captadores asignados */}
                 <div style={{ marginBottom: '1rem' }}>
-                  <p style={{ fontSize: '0.85rem', color: '#666666', marginBottom: '0.5rem', fontWeight: 600 }}>Captadores asignados:</p>
+                  <p className="modal-subtitle">Captadores asignados:</p>
                   {(assignedCaptadores[assignEvento.id] || []).length === 0 ? (
-                    <p style={{ fontSize: '0.85rem', color: '#666666', fontStyle: 'italic' }}>Ninguno asignado</p>
+                    <p className="modal-empty">Ninguno asignado</p>
                   ) : (
-                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <div className="chip-list">
                       {(assignedCaptadores[assignEvento.id] || []).map((c) => (
-                        <span key={c.id} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', background: '#EEEEEE', padding: '0.35rem 0.75rem', borderRadius: '100px', fontSize: '0.85rem' }}>
+                        <span key={c.id} className="chip">
                           {c.nombre_completo}
-                          <button type="button" onClick={() => desasignarCaptador(assignEvento.id, c.id)} style={{ background: 'transparent', border: 'none', color: '#D50032', cursor: 'pointer', fontSize: '0.9rem', padding: 0, lineHeight: 1 }} aria-label={`Desasignar ${c.nombre_completo}`}>✕</button>
+                          <button type="button" onClick={() => desasignarCaptador(assignEvento.id, c.id)} aria-label={`Desasignar ${c.nombre_completo}`}>✕</button>
                         </span>
                       ))}
                     </div>
                   )}
                 </div>
 
-                {/* Selector de captador */}
                 <div className="form-group">
                   <label>Seleccionar captador</label>
-                  <select value={selectedCaptadorId} onChange={(e) => setSelectedCaptadorId(e.target.value)}>
+                  <select className="form-control" value={selectedCaptadorId} onChange={(e) => setSelectedCaptadorId(e.target.value)}>
                     <option value="">Seleccione un captador</option>
                     {captadores
                       .filter((c) => !(assignedCaptadores[assignEvento.id] || []).some((a) => a.id === c.id))
@@ -284,42 +323,36 @@ export default function AdminDashboard() {
                   </select>
                 </div>
 
-                <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '1rem' }}>
-                  <button type="button" className="ghost" onClick={() => { setShowAssignModal(false); setAssignEvento(null); }} style={{ height: '36px', fontSize: '0.85rem', padding: '0 1rem' }}>Cerrar</button>
-                  <button type="button" className="primary" onClick={asignarCaptador} disabled={!selectedCaptadorId} style={{ height: '36px', fontSize: '0.85rem', padding: '0 1rem' }}>Asignar</button>
+                <div className="modal-footer">
+                  <button type="button" className="btn-outline" onClick={() => { setShowAssignModal(false); setAssignEvento(null); }}>Cerrar</button>
+                  <button type="button" className="primary" onClick={asignarCaptador} disabled={!selectedCaptadorId}>Asignar</button>
                 </div>
               </div>
             </div>
           )}
 
           {showDeleteModal && deleteEvento && (
-            <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }} onClick={() => { setShowDeleteModal(false); setDeleteEvento(null); setDeleteConfirmText(''); }}>
-              <div onClick={(e) => e.stopPropagation()} style={{ background: '#FFFFFF', borderRadius: '4px', padding: '1.5rem', maxWidth: 480, width: '100%', boxShadow: '0 4px 24px rgba(26,26,26,0.12)' }}>
-                <h3 style={{ color: '#D50032', marginBottom: '1rem', fontSize: '1.1rem', fontWeight: 700 }}>Eliminar actividad</h3>
-                <p style={{ fontSize: '0.9rem', color: '#666666', marginBottom: '0.5rem' }}>
+            <div className="admin-modal-overlay" onClick={() => { setShowDeleteModal(false); setDeleteEvento(null); setDeleteConfirmText(''); }}>
+              <div className="admin-modal-card" onClick={(e) => e.stopPropagation()}>
+                <h3 style={{ color: '#d50032' }}>Eliminar actividad</h3>
+                <p className="modal-text">
                   Esta acción eliminará la actividad <strong>{deleteEvento.nombre}</strong> y todos los prospectos asociados. Esta acción es irreversible.
                 </p>
-                <p style={{ fontSize: '0.9rem', color: '#666666', marginBottom: '0.75rem' }}>
-                  Para confirmar, escribe el nombre de la actividad:
-                </p>
+                <p className="modal-text">Para confirmar, escribe el nombre de la actividad:</p>
                 <input
                   type="text"
+                  className="form-control"
                   value={deleteConfirmText}
                   onChange={(e) => setDeleteConfirmText(e.target.value)}
                   placeholder={deleteEvento.nombre}
-                  style={{ width: '100%', padding: '0.5rem', border: '1px solid #CCCCCC', borderRadius: '4px', fontSize: '0.9rem' }}
                 />
-                <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '1rem' }}>
-                  <button type="button" className="ghost" onClick={() => { setShowDeleteModal(false); setDeleteEvento(null); setDeleteConfirmText(''); }} style={{ height: '36px', fontSize: '0.85rem', padding: '0 1rem' }}>Cancelar</button>
+                <div className="modal-footer">
+                  <button type="button" className="btn-outline" onClick={() => { setShowDeleteModal(false); setDeleteEvento(null); setDeleteConfirmText(''); }}>Cancelar</button>
                   <button
                     type="button"
+                    className="btn-danger"
                     onClick={eliminarEvento}
                     disabled={deleteConfirmText !== deleteEvento.nombre}
-                    style={{
-                      height: '36px', fontSize: '0.85rem', padding: '0 1rem',
-                      background: deleteConfirmText === deleteEvento.nombre ? '#D50032' : '#CCCCCC',
-                      color: '#FFFFFF', border: 'none', borderRadius: '100px', fontWeight: 700, cursor: deleteConfirmText === deleteEvento.nombre ? 'pointer' : 'not-allowed'
-                    }}
                   >
                     Eliminar
                   </button>
@@ -328,155 +361,224 @@ export default function AdminDashboard() {
             </div>
           )}
 
+          {/* KPIs */}
           <div className="admin-kpi-grid">
-            <div className="admin-kpi-card" style={{ background: '#ffffff', border: '1px solid #CCCCCC', borderRadius: '12px', padding: '1.25rem 1.5rem', boxShadow: '0 3px 6px rgba(10,36,69,0.04)', position: 'relative' }}>
-              <p style={{ fontSize: '0.8rem', fontWeight: 500, color: '#666666', margin: 0 }}>Total {vista === 'detalle' ? 'en la actividad' : 'inscritos global'}</p>
-              <p style={{ fontSize: '2rem', fontWeight: 700, color: '#1A1A1A', margin: '0.5rem 0 0.25rem 0' }}>{totalInscritos}</p>
-              <p style={{ fontSize: '0.7rem', color: '#666666', margin: 0 }}>En todas las actividades</p>
-              <div style={{ position: 'absolute', right: '1.25rem', top: '1.25rem', width: '44px', height: '44px', borderRadius: '11px', background: '#EEEEEE', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <span style={{ fontSize: '1.1rem', fontWeight: 700, color: '#1A1A1A' }}>U</span>
+            <div className="admin-kpi-card">
+              <div className="kpi-content">
+                <p className="kpi-label">Total {vista === 'detalle' ? 'en la actividad' : 'inscritos global'}</p>
+                <p className="kpi-value">{totalInscritos}</p>
+                <p className="kpi-sub">En todas las actividades</p>
+              </div>
+              <div className="kpi-icon kpi-icon-blue">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
               </div>
             </div>
-            <div className="admin-kpi-card" style={{ background: '#ffffff', border: '1px solid #CCCCCC', borderRadius: '12px', padding: '1.25rem 1.5rem', boxShadow: '0 3px 6px rgba(10,36,69,0.04)', position: 'relative' }}>
-              <p style={{ fontSize: '0.8rem', fontWeight: 500, color: '#666666', margin: 0 }}>Total duplicados</p>
-              <p style={{ fontSize: '2rem', fontWeight: 700, color: '#1A1A1A', margin: '0.5rem 0 0.25rem 0' }}>{totalDuplicados}</p>
-              <p style={{ fontSize: '0.7rem', color: '#666666', margin: 0 }}>En todas las actividades</p>
-              <div style={{ position: 'absolute', right: '1.25rem', top: '1.25rem', width: '44px', height: '44px', borderRadius: '11px', background: '#FFF8E1', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <span style={{ fontSize: '1.1rem', fontWeight: 700, color: '#E87722' }}>D</span>
+
+            <div className="admin-kpi-card">
+              <div className="kpi-content">
+                <p className="kpi-label">Total duplicados</p>
+                <p className="kpi-value">{totalDuplicados}</p>
+                <p className="kpi-sub">Registros repetidos</p>
+              </div>
+              <div className="kpi-icon kpi-icon-amber">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
               </div>
             </div>
-            <div className="admin-kpi-card" style={{ background: '#ffffff', border: '1px solid #CCCCCC', borderRadius: '12px', padding: '1.25rem 1.5rem', boxShadow: '0 3px 6px rgba(10,36,69,0.04)', position: 'relative' }}>
-              <p style={{ fontSize: '0.8rem', fontWeight: 500, color: '#666666', margin: 0 }}>Experiencias</p>
-              <p style={{ fontSize: '2rem', fontWeight: 700, color: '#1A1A1A', margin: '0.5rem 0 0.25rem 0' }}>{totalExperiencias}</p>
-              <p style={{ fontSize: '0.7rem', color: '#666666', margin: 0 }}>Experiencias registradas</p>
-              <div style={{ position: 'absolute', right: '1.25rem', top: '1.25rem', width: '44px', height: '44px', borderRadius: '11px', background: '#E8F5E9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <span style={{ fontSize: '1.1rem', fontWeight: 700, color: '#43B02A' }}>E</span>
+
+            <div className="admin-kpi-card">
+              <div className="kpi-content">
+                <p className="kpi-label">Experiencias</p>
+                <p className="kpi-value">{totalExperiencias}</p>
+                <p className="kpi-sub">Experiencias registradas</p>
+              </div>
+              <div className="kpi-icon kpi-icon-green">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                  <line x1="16" y1="2" x2="16" y2="6" />
+                  <line x1="8" y1="2" x2="8" y2="6" />
+                  <line x1="3" y1="10" x2="21" y2="10" />
+                </svg>
               </div>
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
-            <button className={vista === 'actividades' ? 'primary' : 'ghost'} onClick={() => setVista('actividades')}>Actividades</button>
-            <button className={vista === 'duplicados' ? 'primary' : 'ghost'} onClick={() => setVista('duplicados')}>Duplicados ({duplicados.length})</button>
+          {/* Barra de pestañas + Botón Nueva Actividad */}
+          <div className="admin-toolbar">
+            <div className="admin-tabs">
+              <button
+                type="button"
+                className={`admin-tab ${vista === 'actividades' ? 'active' : ''}`}
+                onClick={() => { setVista('actividades'); setActividadSeleccionada(null); }}
+              >
+                Actividades
+              </button>
+              <button
+                type="button"
+                className={`admin-tab ${vista === 'duplicados' ? 'active' : ''}`}
+                onClick={() => setVista('duplicados')}
+              >
+                Duplicados <span className="tab-badge">{duplicados.length}</span>
+              </button>
+            </div>
+
+            <button type="button" className="primary" onClick={() => { setEditingEvent(null); setShowEventForm(true); }}>
+              + Nueva actividad
+            </button>
           </div>
 
+          {/* Vista: Actividades */}
           {vista === 'actividades' && (
             <>
-              <h3 style={{ marginBottom: '0.75rem', color: '#1A1A1A' }}>Actividades filtradas</h3>
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem', fontFamily: "'Lato', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" }}>
-                  <thead>
-                    <tr style={{ borderBottom: '1px solid #CCCCCC', background: '#EEEEEE' }}>
-                      <th style={{ padding: '0.5rem', textAlign: 'left' }} scope="col">Nombre</th>
-                      <th style={{ padding: '0.5rem', textAlign: 'left' }} scope="col">Tipo</th>
-                      <th style={{ padding: '0.5rem', textAlign: 'left' }} scope="col">Fecha inicio</th>
-                      <th style={{ padding: '0.5rem', textAlign: 'left' }} scope="col">Inscritos</th>
-                      <th style={{ padding: '0.5rem', textAlign: 'left' }} scope="col">Duplicados</th>
-                      <th style={{ padding: '0.5rem', textAlign: 'left' }} scope="col">Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredEventos.map((e) => (
-                      <tr key={e.id} style={{ borderBottom: '1px solid #e2e8f0' }}>
-                        <td style={{ padding: '0.5rem' }}>{e.nombre}</td>
-                        <td style={{ padding: '0.5rem' }}>{e.tipo}</td>
-                        <td style={{ padding: '0.5rem' }}>{formatDateCL(e.fecha_inicio)}</td>
-                        <td style={{ padding: '0.5rem' }}>{prospectos.filter((p) => p.evento_id === e.id).length}</td>
-                        <td style={{ padding: '0.5rem' }}>
-                          {prospectos.filter((p) => p.evento_id === e.id && duplicados.some((d) => d.rut === p.rut)).length}
-                        </td>
-                        <td style={{ padding: '0.5rem' }}>
-                          <button className="ghost" onClick={() => verProspectos(e)} style={{ fontSize: '0.85rem' }} aria-label="Ver prospectos de la actividad">Ver prospectos</button>
-                          <button className="ghost" onClick={() => { setEditingEvent(e); setShowEventForm(true); }} style={{ marginLeft: '0.5rem', fontSize: '0.85rem' }} aria-label="Editar actividad">Editar</button>
-                          <button className="ghost" onClick={() => { setQrEvento(e); setShowQR(true); }} style={{ marginLeft: '0.5rem', fontSize: '0.85rem' }} aria-label="Generar código QR">QR</button>
-                          <button className="ghost" onClick={() => abrirAsignar(e)} style={{ marginLeft: '0.5rem', fontSize: '0.85rem' }} aria-label="Asignar captador a la actividad">Asignar</button>
-                          <button className="ghost" onClick={() => abrirEliminar(e)} style={{ marginLeft: '0.5rem', fontSize: '0.85rem', color: '#D50032', borderColor: '#D50032' }} aria-label="Eliminar actividad">Eliminar</button>
-                        </td>
+              <div className="admin-table-card">
+                <div className="admin-table-header">
+                  <h3>Actividades filtradas</h3>
+                  <span className="table-count">{filteredEventos.length} resultados</span>
+                </div>
+                <div className="admin-table-wrap">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Nombre</th>
+                        <th scope="col">Tipo</th>
+                        <th scope="col">Fecha inicio</th>
+                        <th scope="col">Inscritos</th>
+                        <th scope="col">Duplicados</th>
+                        <th scope="col">Acciones</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {filteredEventos.length === 0 && <p style={{ textAlign: 'center', padding: '2rem', color: '#666666' }}>No hay actividades.</p>}
+                    </thead>
+                    <tbody>
+                      {filteredEventos.map((e) => (
+                        <tr key={e.id}>
+                          <td className="td-bold">{e.nombre}</td>
+                          <td><span className="type-badge">{e.tipo}</span></td>
+                          <td>{formatDateCL(e.fecha_inicio)}</td>
+                          <td className="td-num">{prospectos.filter((p) => p.evento_id === e.id).length}</td>
+                          <td className="td-num">
+                            {prospectos.filter((p) => p.evento_id === e.id && duplicados.some((d) => d.rut === p.rut)).length}
+                          </td>
+                          <td>
+                            <div className="table-actions">
+                              <button className="btn-table-primary" onClick={() => verProspectos(e)}>Ver prospectos</button>
+                              <button className="btn-table" onClick={() => { setEditingEvent(e); setShowEventForm(true); }}>Editar</button>
+                              <button className="btn-table" onClick={() => { setQrEvento(e); setShowQR(true); }}>QR</button>
+                              <button className="btn-table" onClick={() => abrirAsignar(e)}>Asignar</button>
+                              <button className="btn-table-danger" onClick={() => abrirEliminar(e)}>Eliminar</button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {filteredEventos.length === 0 && <p className="table-empty">No hay actividades registradas.</p>}
+                </div>
               </div>
 
-              <Suspense fallback={<p>Cargando gráficos...</p>}>
-                <ChartsSection prospectos={prospectos} />
-              </Suspense>
+              <div className="admin-charts-wrap">
+                <Suspense fallback={<p className="msg info">Cargando gráficos...</p>}>
+                  <ChartsSection prospectos={prospectos} />
+                </Suspense>
+              </div>
             </>
           )}
 
+          {/* Vista: Duplicados */}
           {vista === 'duplicados' && (
-            <>
-              <h3 style={{ marginBottom: '0.75rem', color: '#1A1A1A' }}>Prospectos duplicados en actividades</h3>
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem', fontFamily: "'Lato', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" }}>
+            <div className="admin-table-card">
+              <div className="admin-table-header">
+                <h3>Prospectos duplicados en actividades</h3>
+                <span className="table-count">{duplicados.length} registros</span>
+              </div>
+              <div className="admin-table-wrap">
+                <table className="admin-table">
                   <thead>
-                    <tr style={{ borderBottom: '1px solid #CCCCCC', background: '#EEEEEE' }}>
-                      <th style={{ padding: '0.5rem', textAlign: 'left' }} scope="col">RUT</th>
-                      <th style={{ padding: '0.5rem', textAlign: 'left' }} scope="col">Nombre</th>
-                      <th style={{ padding: '0.5rem', textAlign: 'left' }} scope="col">Actividades</th>
-                      <th style={{ padding: '0.5rem', textAlign: 'left' }} scope="col">Primera captura</th>
+                    <tr>
+                      <th scope="col">RUT</th>
+                      <th scope="col">Nombre</th>
+                      <th scope="col">Actividades</th>
+                      <th scope="col">Primera captura</th>
                     </tr>
                   </thead>
                   <tbody>
                     {duplicados.map((d) => (
-                      <tr key={d.rut} style={{ borderBottom: '1px solid #e2e8f0' }}>
-                        <td style={{ padding: '0.5rem' }}>{d.rut}</td>
-                        <td style={{ padding: '0.5rem' }}>{d.nombre}</td>
-                        <td style={{ padding: '0.5rem' }}>{d.actividades.map((a) => a.nombre).join(', ')}</td>
-                        <td style={{ padding: '0.5rem' }}>{formatDateCL(d.primera_captura)}</td>
+                      <tr key={d.rut}>
+                        <td className="td-bold">{d.rut}</td>
+                        <td>{d.nombre}</td>
+                        <td>{d.actividades.map((a) => a.nombre).join(', ')}</td>
+                        <td>{formatDateCL(d.primera_captura)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-                {duplicados.length === 0 && <p style={{ textAlign: 'center', padding: '2rem', color: '#666666' }}>No hay prospectos duplicados.</p>}
+                {duplicados.length === 0 && <p className="table-empty">No hay prospectos duplicados.</p>}
               </div>
-            </>
+            </div>
           )}
 
+          {/* Vista: Detalle de Actividad */}
           {vista === 'detalle' && actividadSeleccionada && (
             <>
-              <div style={{ marginBottom: '1rem' }}>
-                <button className="ghost" onClick={volverActividades}>← Volver al listado de actividades</button>
-              </div>
-              <h3 style={{ marginBottom: '0.75rem', color: '#1A1A1A' }}>Inscritos en: {actividadSeleccionada.nombre}</h3>
-              <button className="primary" onClick={exportarCSV} style={{ marginBottom: '1rem' }}>Exportar CSV</button>
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem', fontFamily: "'Lato', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" }}>
-                  <thead>
-                    <tr style={{ borderBottom: '1px solid #CCCCCC', background: '#EEEEEE' }}>
-                      <th style={{ padding: '0.5rem', textAlign: 'left' }} scope="col">RUT</th>
-                      <th style={{ padding: '0.5rem', textAlign: 'left' }} scope="col">Nombre</th>
-                      <th style={{ padding: '0.5rem', textAlign: 'left' }} scope="col">Apellido</th>
-                      <th style={{ padding: '0.5rem', textAlign: 'left' }} scope="col">Correo</th>
-                      <th style={{ padding: '0.5rem', textAlign: 'left' }} scope="col">Teléfono</th>
-                      <th style={{ padding: '0.5rem', textAlign: 'left' }} scope="col">Detalle</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {prospectos.map((p) => (
-                      <tr key={p.id} style={{ borderBottom: '1px solid #e2e8f0' }}>
-                        <td style={{ padding: '0.5rem' }}>{p.rut}</td>
-                        <td style={{ padding: '0.5rem' }}>{p.nombre_completo}</td>
-                        <td style={{ padding: '0.5rem' }}>{p.apellidos || '-'}</td>
-                        <td style={{ padding: '0.5rem' }}>{p.correo || '-'}</td>
-                        <td style={{ padding: '0.5rem' }}>{p.telefono || '-'}</td>
-                        <td style={{ padding: '0.5rem' }}>
-                          <button className="ghost" onClick={() => setSelectedProspect(p)} style={{ fontSize: '0.85rem' }} aria-label="Ver detalle del prospecto">Ver</button>
-                        </td>
+              <div className="admin-table-card">
+                <div className="admin-table-header">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                    <button className="btn-outline" onClick={volverActividades} style={{ height: '34px', padding: '0 12px' }}>
+                      ← Volver
+                    </button>
+                    <h3>Inscritos en: {actividadSeleccionada.nombre}</h3>
+                  </div>
+                  <button className="primary" onClick={exportarCSV} style={{ height: '36px', padding: '0 16px' }}>
+                    Exportar CSV
+                  </button>
+                </div>
+
+                <div className="admin-table-wrap">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">RUT</th>
+                        <th scope="col">Nombre</th>
+                        <th scope="col">Apellido</th>
+                        <th scope="col">Correo</th>
+                        <th scope="col">Teléfono</th>
+                        <th scope="col">Detalle</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {prospectos.length === 0 && <p style={{ textAlign: 'center', padding: '2rem', color: '#666666' }}>No hay prospectos.</p>}
+                    </thead>
+                    <tbody>
+                      {prospectos.map((p) => (
+                        <tr key={p.id}>
+                          <td className="td-bold">{p.rut}</td>
+                          <td>{p.nombre_completo}</td>
+                          <td>{p.apellidos || '-'}</td>
+                          <td>{p.correo || '-'}</td>
+                          <td>{p.telefono || '-'}</td>
+                          <td>
+                            <button className="btn-table-primary" onClick={() => setSelectedProspect(p)}>Ver</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {prospectos.length === 0 && <p className="table-empty">No hay prospectos en esta actividad.</p>}
+                </div>
               </div>
-              <Suspense fallback={<p>Cargando gráficos...</p>}>
-                <DetailCharts prospectos={prospectos} />
-              </Suspense>
+
+              <div className="admin-charts-wrap">
+                <Suspense fallback={<p className="msg info">Cargando gráficos...</p>}>
+                  <DetailCharts prospectos={prospectos} />
+                </Suspense>
+              </div>
             </>
           )}
         </main>
       </div>
+
       <ProspectDetailModal prospecto={selectedProspect} onClose={() => setSelectedProspect(null)} />
     </div>
   );
