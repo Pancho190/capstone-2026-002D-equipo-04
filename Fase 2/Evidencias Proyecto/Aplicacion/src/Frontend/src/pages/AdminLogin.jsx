@@ -4,7 +4,7 @@ import api from '../api';
 import DuocMascot from '../components/DuocMascot';
 
 export default function AdminLogin() {
-  const [correo, setCorreo] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -16,11 +16,15 @@ export default function AdminLogin() {
     setError('');
     setLoading(true);
     try {
-      const res = await api.post('/auth/login', { correo, password });
+      const res = await api.post('/auth/login', { email, password });
       sessionStorage.setItem('token', res.data.token);
-      navigate('/admin/dashboard');
+      if (res.data.usuario.rol === 'ADMIN') {
+        navigate('/admin');
+      } else {
+        navigate('/captador');
+      }
     } catch (err) {
-      setError(err.response?.data?.error || 'Credenciales incorrectas. Intenta nuevamente.');
+      setError(err.response?.data?.error || 'Error al iniciar sesión');
     } finally {
       setLoading(false);
     }
@@ -29,7 +33,6 @@ export default function AdminLogin() {
   return (
     <div className="login-page">
       <div className="login-card">
-        {/* Cabecera con ícono */}
         <div className="login-header">
           <div className="login-icon-badge" aria-hidden="true">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -37,25 +40,25 @@ export default function AdminLogin() {
               <path d="M7 11V7a5 5 0 0 1 10 0v4" />
             </svg>
           </div>
-          <h1>Acceso Administrador</h1>
+          <h1>Iniciar sesión</h1>
           <p>Ingresa tus credenciales para gestionar actividades y prospectos.</p>
         </div>
 
         <form onSubmit={handleSubmit} className="login-form">
           <div className="form-group">
-            <label htmlFor="correo">Correo electrónico</label>
+            <label htmlFor="email">Email</label>
             <div className="input-icon-wrap">
               <svg className="input-icon-left" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
                 <polyline points="22,6 12,13 2,6" />
               </svg>
               <input
-                id="correo"
+                id="email"
                 type="email"
                 className="form-control input-has-left"
                 placeholder="nombre@duoc.cl"
-                value={correo}
-                onChange={(e) => setCorreo(e.target.value)}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 required
                 autoComplete="email"
               />
@@ -108,7 +111,7 @@ export default function AdminLogin() {
           )}
 
           <button type="submit" className="primary login-submit-btn" disabled={loading}>
-            {loading ? 'Ingresando...' : 'Ingresar'}
+            {loading ? 'Ingresando...' : 'Entrar'}
             {!loading && (
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="5" y1="12" x2="19" y2="12" />
